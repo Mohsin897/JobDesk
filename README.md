@@ -4,7 +4,15 @@ A job portal that runs on your computer. It finds remote-from-India .NET roles, 
 
 **Stack:** ASP.NET Core 10 minimal API, React 19 with TypeScript and Vite, Playwright.
 
-## Run it
+## Online version
+
+https://mohsin897.github.io/JobDesk/
+
+GitHub Actions runs the job search every day and publishes the site for free. This repo and that site are public, but your statuses, notes and added jobs are saved only in your own browser. To use auto-apply with it, download `queue.json` into `auto-apply`, run the tool, then load `results.json` on the site.
+
+To change which companies it watches, edit `sources` in `site-data/jobdesk.json`. To search right away, open the Actions tab, choose "Find jobs and publish" and press "Run workflow".
+
+## Run it on your computer
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
