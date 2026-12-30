@@ -1,3 +1,5 @@
+import { pagesApi } from "./pagesApi";
+
 export type Status = "new" | "queued" | "applied" | "interview" | "closed";
 
 export interface Job {
@@ -25,7 +27,10 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
   return data as T;
 }
 
-export const api = {
+/** True in the GitHub Pages build, which has no server. */
+export const onPages = import.meta.env.MODE === "pages";
+
+const serverApi = {
   state: () => call<Desk>("/state"),
   update: (id: string, change: { status?: Status; note?: string }) => call<Job>(`/jobs/${encodeURIComponent(id)}`, "PATCH", change),
   addJob: (job: { title: string; company: string; url: string }) => call<Job>("/jobs", "POST", job),
@@ -33,3 +38,5 @@ export const api = {
   removeSource: (id: string) => call<void>(`/sources/${encodeURIComponent(id)}`, "DELETE"),
   search: () => call<void>("/search", "POST"),
 };
+
+export const api = onPages ? pagesApi : serverApi;
