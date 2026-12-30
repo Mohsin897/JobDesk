@@ -12,6 +12,14 @@ builder.Services.AddSingleton<JobFinder>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<JobFinder>());
 
 var app = builder.Build();
+
+// GitHub Actions uses this: search once, save the results, and stop.
+if (app.Configuration.GetValue<bool>("RunOnce"))
+{
+    await app.Services.GetRequiredService<JobFinder>().RunAsync(CancellationToken.None);
+    return;
+}
+
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
