@@ -5,5 +5,8 @@ node_modules/
 src/JobDesk.Api/data/
 auto-apply/profile.json
 auto-apply/history.json
+auto-apply/queue.json
+auto-apply/results.json
+site/
 auto-apply/browser-profile/
 *.pdf
