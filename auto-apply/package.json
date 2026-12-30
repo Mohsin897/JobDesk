@@ -1,0 +1,16 @@
+{
+  "name": "job-desk-auto-apply",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "review": "node apply.mjs",
+    "auto": "node apply.mjs --auto"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "playwright": "^1.50.0"
+  }
+}

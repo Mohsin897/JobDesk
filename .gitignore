@@ -1,0 +1,9 @@
+bin/
+obj/
+node_modules/
+.vs/
+src/JobDesk.Api/data/
+auto-apply/profile.json
+auto-apply/history.json
+auto-apply/browser-profile/
+*.pdf

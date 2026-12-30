@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/JobDesk.Api/JobDesk.Api.csproj" />
+  </Folder>
+</Solution>
