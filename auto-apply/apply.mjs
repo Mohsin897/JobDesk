@@ -70,8 +70,10 @@ async function main() {
   if (blank.length) throw new Error("Fill these in profile.json first: " + blank.join(", "));
   const resume = at(profile.resume || "resume.pdf");
   if (!fs.existsSync(resume)) throw new Error("Resume not found: " + resume);
-  const queue = await fetch(API + "/queue").then((r) => r.json())
-    .catch(() => { throw new Error("Can't reach the portal. Start it first: dotnet run --project src/JobDesk.Api"); });
+  // With the portal on your computer the queue comes from it. With the online one, use its queue.json.
+  let local = true;
+  const queue = await fetch(API + "/queue").then((r) => r.json()).catch(() => { local = false; return read("queue.json", null); });
+  if (!queue) throw new Error("No queue found. Start the portal on this computer, or download queue.json from the online one into this folder.");
   if (!queue.jobs?.length) throw new Error("Nothing is queued for auto-apply. Queue some roles in the portal first.");
 
   const ledger = read("history.json", {});
@@ -79,9 +81,12 @@ async function main() {
   const results = queue.jobs.filter((j) => ledger[j.url]?.status === "submitted").map((j) => ({ id: j.id, ...ledger[j.url] }));
 
   // Tell the portal about anything submitted on an earlier run.
-  const report = (rows) => fetch(API + "/results", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ results: rows }) })
+  const report = (rows) => local && fetch(API + "/results", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ results: rows }) })
     .then((r) => { if (!r.ok) throw new Error(); }).catch(() => console.log("  Couldn't update the portal. It is saved in history.json."));
-  if (results.length) await report(results);
+  if (results.length) {
+    fs.writeFileSync(at("results.json"), JSON.stringify({ results }, null, 2));
+    await report(results);
+  }
 
   const opt = { headless: false, viewport: null };
   const context = await chromium.launchPersistentContext(at("browser-profile"), { ...opt, channel: "chrome" })
@@ -96,13 +101,14 @@ async function main() {
     ledger[job.url] = row;
     results.push({ id: job.id, ...row });
     fs.writeFileSync(at("history.json"), JSON.stringify(ledger, null, 2));
+    fs.writeFileSync(at("results.json"), JSON.stringify({ results }, null, 2));
     await report([results.at(-1)]);
   }
   if (auto && results.some((r) => r.status === "needs_you"))
     await rl.question("\nThe unfinished forms are open in the browser. Finish them there, mark those applied in the portal, then press Enter here to close. ");
   rl.close();
   await context.close();
-  console.log("\nDone. Your portal is up to date.");
+  console.log(local ? "\nDone. Your portal is up to date." : "\nDone. Load results.json in the online portal.");
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
