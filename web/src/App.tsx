@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, type Desk, type Job, type Status } from "./api";
+import { api, onPages, type Desk, type Job, type Status } from "./api";
 import { JobCard } from "./JobCard";
+import { QueueFiles } from "./QueueFiles";
 
 const TABS: [Status, string][] = [["new", "To review"], ["queued", "Queued"], ["applied", "Applied"], ["interview", "Interview"], ["closed", "Closed"]];
 
@@ -65,7 +66,7 @@ export function App() {
             <h1>Remote .NET job desk</h1>
             <p>{!desk ? "Loading your jobs…" : desk.lastRunAt ? `Last search ${new Date(desk.lastRunAt).toLocaleString()}: ${desk.lastRun}` : "No search has run yet."}</p>
           </div>
-          <button onClick={search} disabled={busy}>{busy ? "Searching…" : "Search now"}</button>
+          {!onPages && <button onClick={search} disabled={busy}>{busy ? "Searching…" : "Search now"}</button>}
         </div>
         <div className="tabs">
           {TABS.map(([key, name]) => (
@@ -75,6 +76,7 @@ export function App() {
       </div></header>
 
       <main className="band"><div className="in">
+        {onPages && <p className="tags">Your statuses and notes are saved only in this browser. New jobs are added once a day.</p>}
         <p className="message" role="status">{message}</p>
         <div className="tools">
           <label>Search<input type="search" placeholder="Company, skill, title" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
@@ -90,10 +92,11 @@ export function App() {
           <h2>Auto-apply</h2>
           <p>{queued.length ? `${queued.length} queued: ${queued.map((j) => j.company).join(", ")}.` : "Nothing queued yet."}</p>
           <ol>
-            <li>Queue the roles you want.</li>
+            <li>Queue the roles you want{onPages && ", then download the queue into the auto-apply folder"}.</li>
             <li>In the auto-apply folder, run <code>npm run review</code> to check each form, or <code>npm run auto</code> to submit the complete ones.</li>
-            <li>Submitted roles move to Applied here by themselves.</li>
+            <li>{onPages ? "Load results.json here to move submitted roles to Applied." : "Submitted roles move to Applied here by themselves."}</li>
           </ol>
+          {onPages && <QueueFiles queued={queued} act={act} />}
         </div>
         <form onSubmit={submit((v) => api.addJob({ title: v.title, company: v.company, url: v.url }), "Job added.")}>
           <h2>Add a job yourself</h2>
@@ -109,16 +112,16 @@ export function App() {
           <h2>Companies the bot watches</h2>
           <ul className="sources">
             {desk?.sources.map((s) => (
-              <li key={s.id}><span>{s.company}<small>{s.kind}</small></span><button onClick={() => act(() => api.removeSource(s.id))} aria-label={`Stop watching ${s.company}`}>Remove</button></li>
+              <li key={s.id}><span>{s.company}<small>{s.kind}</small></span>{!onPages && <button onClick={() => act(() => api.removeSource(s.id))} aria-label={`Stop watching ${s.company}`}>Remove</button>}</li>
             ))}
           </ul>
         </div>
-        <form onSubmit={submit((v) => api.addSource({ url: v.url, company: v.company }), "Company added. Press Search now to check it.")}>
+        {!onPages && <form onSubmit={submit((v) => api.addSource({ url: v.url, company: v.company }), "Company added. Press Search now to check it.")}>
           <h2>Watch another company</h2>
           <label>Careers link<input name="url" type="url" placeholder="https://jobs.lever.co/company" required /></label>
           <label>Company name<input name="company" /></label>
           <button className="go">Watch company</button>
-        </form>
+        </form>}
       </div></section>
     </>
   );
