@@ -10,9 +10,9 @@ public sealed class JobStore
     private readonly string _file;
     private DeskData _data;
 
-    public JobStore(IHostEnvironment env)
+    public JobStore(IHostEnvironment env, IConfiguration config)
     {
-        _file = Path.Combine(env.ContentRootPath, "data", "jobdesk.json");
+        _file = Path.Combine(env.ContentRootPath, config["DataFile"] ?? Path.Combine("data", "jobdesk.json"));
         var from = File.Exists(_file) ? _file : Path.Combine(env.ContentRootPath, "seed.json");
         _data = JsonSerializer.Deserialize<DeskData>(File.ReadAllText(from), Json) ?? new DeskData();
     }
