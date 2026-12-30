@@ -1,0 +1,56 @@
+name: Find jobs and publish
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Search the job boards
+        run: dotnet run --project src/JobDesk.Api -- --RunOnce=true --DataFile="$GITHUB_WORKSPACE/site-data/jobdesk.json"
+
+      - name: Save the results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site-data/jobdesk.json
+          git diff --cached --quiet || (git commit -m "Update jobs" && git pull --rebase && git push)
+
+      - name: Build the site
+        working-directory: web
+        run: |
+          npm ci
+          npm run build:pages
+          mkdir -p ../site/data
+          cp ../site-data/jobdesk.json ../site/data/
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
